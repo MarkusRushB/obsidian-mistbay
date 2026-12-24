@@ -1,0 +1,47 @@
+/* Mistbay Motion 2.0 · Optional liquid-glass micro-interactions (Light & Dark).
+   Unset properties revert to native values outside Mistbay.
+   Strictly respects prefers-reduced-motion and never triggers layout shifts. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  body .workspace .workspace-tab-header-inner,
+  body .workspace :is(.nav-file-title, .nav-folder-title, .clickable-icon),
+  body .menu .menu-item {
+    transition: var(--mb-transition);
+  }
+
+  body .workspace .workspace-tab-header:not(.is-active):hover .workspace-tab-header-inner,
+  body .workspace :is(.nav-file-title, .nav-folder-title, .clickable-icon):not(.is-active):hover,
+  body .menu .menu-item:not(.selected):hover {
+    box-shadow: var(--mb-bloom);
+  }
+
+  body .workspace .workspace-tab-header:active .workspace-tab-header-inner,
+  body .workspace :is(.nav-file-title, .nav-folder-title, .clickable-icon):active,
+  body .menu .menu-item:active {
+    transition-duration: 55ms;
+  }
+}
+
+/* Specular glint passing across raised glass controls on hover (Light & Dark). */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  body:is(.theme-light, .theme-dark):not(.is-mobile) .workspace .workspace-tab-header:hover .workspace-tab-header-inner,
+  body:is(.theme-light, .theme-dark):not(.is-mobile) .workspace :is(.nav-file-title, .nav-folder-title, .clickable-icon):hover,
+  body:is(.theme-light, .theme-dark):not(.is-mobile) .menu .menu-item:hover {
+    animation: mb-glint 360ms cubic-bezier(.17, .76, .3, 1) both;
+  }
+
+  body:is(.theme-light, .theme-dark):not(.is-mobile) .menu,
+  body:is(.theme-light, .theme-dark):not(.is-mobile) .suggestion-container,
+  body:is(.theme-light, .theme-dark):not(.is-mobile) .popover.hover-popover {
+    animation: mb-rise 135ms cubic-bezier(.2, .8, .2, 1);
+  }
+}
+
+@keyframes mb-glint {
+  from { background-position: -20px 0, 14px 0, 0 0; }
+  to   { background-position: 16px 0, -10px 0, 0 0; }
+}
+
+@keyframes mb-rise {
+  from { translate: 0 3px; opacity: 0.92; }
+  to   { translate: none; opacity: 1; }
+}

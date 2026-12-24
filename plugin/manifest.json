@@ -1,0 +1,10 @@
+{
+  "id": "mistbay-glass",
+  "name": "Mistbay Glass · 雾湾液态玻璃",
+  "version": "2.0.0",
+  "minAppVersion": "1.10.6",
+  "description": "Enable native Windows 11 Acrylic/Mica/Tabbed or macOS vibrancy glass translucency for Mistbay Light & Dark themes with adjustable tint opacity.",
+  "author": "MarkusRushB",
+  "authorUrl": "https://github.com/MarkusRushB/obsidian-mistbay",
+  "isDesktopOnly": true
+}
