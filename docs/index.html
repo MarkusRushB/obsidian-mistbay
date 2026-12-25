@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mistbay 2.0 · 雾湾液态玻璃在线交互 Demo</title>
+  <style>
+    :root {
+      --cover: 0;
+      --blur: 28px;
+      --sat: 1.25;
+      --bg-grad: linear-gradient(125deg, #5d98c8 0%, #c6dff2 34%, #eabfd1 68%, #4d81b2 100%);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+      color: #0f253b;
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      transition: background 420ms ease;
+    }
+
+    /* Wallpapers */
+    body[data-wall="glacier"] {
+      --bg-grad:
+        radial-gradient(circle at 18% 22%, #ffffffa6 0%, transparent 40%),
+        radial-gradient(circle at 82% 74%, #f4c8dcbb 0%, transparent 48%),
+        linear-gradient(132deg, #4b88bc 0%, #a9cde7 46%, #7daed4 100%);
+    }
+    body[data-wall="sakura-night"] {
+      --bg-grad:
+        radial-gradient(circle at 20% 25%, #3a6fa3cc 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, #b5658ccc 0%, transparent 48%),
+        linear-gradient(135deg, #0b1626 0%, #162b44 50%, #1d1b36 100%);
+    }
+    body[data-wall="sunset"] {
+      --bg-grad:
+        radial-gradient(circle at 75% 24%, #ff9d66cc 0%, transparent 45%),
+        radial-gradient(circle at 22% 78%, #6d59a8cc 0%, transparent 50%),
+        linear-gradient(135deg, #1b2447 0%, #7d456b 48%, #f28d52 100%);
+    }
+    body[data-wall="forest"] {
+      --bg-grad:
+        radial-gradient(circle at 25% 20%, #63b5a4aa 0%, transparent 48%),
+        radial-gradient(circle at 80% 80%, #2c5b7dcc 0%, transparent 50%),
+        linear-gradient(135deg, #0d2229 0%, #1c4452 52%, #2b6673 100%);
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 20px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Floating control bar */
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 20px;
+      border-radius: 16px;
+      background: rgba(246, 251, 255, 0.78);
+      backdrop-filter: blur(22px) saturate(1.3);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 12px 32px rgba(10, 28, 48, 0.16);
+      color: #10263c;
+    }
+
+    .bar-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .bar-title strong { font-size: 1.05rem; }
+    .badge {
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #205b90;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: rgba(20, 50, 80, 0.08);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: #213d56;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .seg-btn.active {
+      background: #fff;
+      color: #0f3f6b;
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(15, 45, 75, 0.14);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #1c3a56;
+    }
+    .slider-wrap input[type="range"] {
+      width: 118px;
+      accent-color: #24649b;
+    }
+
+    .wall-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .wall-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+    .wall-dot.active { outline: 2px solid #205b90; outline-offset: 2px; }
+
+    /* Simulated Obsidian Window */
+    .ob-window {
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+      -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+      transition: background 200ms ease, box-shadow 200ms ease, color 200ms ease;
+    }
+
+    /* Light Glass Mode */
+    .ob-window.theme-light {
+      color: #0c2036;
+      background: rgb(224 238 250 / calc(0.18 + var(--cover) * 0.82));
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 26px 65px rgba(12, 34, 58, 0.24);
+      --line: rgba(52, 86, 118, 0.16);
+      --rim: rgba(255, 255, 255, 0.86);
+      --pill-active: linear-gradient(175deg, rgba(255,255,255,0.68), rgba(166,213,247,0.66) 70%, rgba(228,246,255,0.82));
+      --hover-bg: rgba(255, 255, 255, 0.48);
+      --card-bg: linear-gradient(116deg, rgba(255,255,255,0.56), rgba(246,251,255,0.34));
+      --muted: #28425c;
+      --accent: #004680;
+    }
+
+    /* Dark Glass Mode (Mistbay 2.0) */
+    .ob-window.theme-dark {
+      color: #e8f2fc;
+      background: rgb(18 29 42 / calc(0.32 + var(--cover) * 0.68));
+      border: 1px solid rgba(190, 224, 255, 0.24);
+      box-shadow:
+        inset 0 1px 0 rgba(224, 242, 255, 0.28),
+        0 28px 70px rgba(2, 8, 16, 0.56);
+      --line: rgba(148, 194, 235, 0.16);
+      --rim: rgba(215, 237, 255, 0.22);
+      --pill-active: linear-gradient(175deg, rgba(67,114,157,0.48), rgba(39,74,110,0.62) 70%, rgba(56,103,148,0.52));
+      --hover-bg: rgba(157, 207, 255, 0.14);
+      --card-bg: linear-gradient(116deg, rgba(33,56,79,0.52), rgba(23,40,57,0.34));
+      --muted: #a6bfd6;
+      --accent: #7cc0ff;
+    }
+
+    .ob-titlebar {
+      height: 44px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ob-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ob-tab {
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      color: var(--muted);
+      transition: background 150ms ease, box-shadow 180ms ease;
+    }
+    .ob-tab.active {
+      background: var(--pill-active);
+      color: inherit;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 var(--rim), 0 2px 8px rgba(10, 30, 50, 0.12);
+    }
+    .motion-on .ob-tab:not(.active):hover,
+    .motion-on .nav-item:not(.active):hover {
+      background: var(--hover-bg);
+      box-shadow: inset 0 1px 0 var(--rim), 0 3px 10px rgba(16, 42, 68, 0.14);
+    }
+
+    .win-dots {
+      display: flex;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .ob-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+
+    .ob-sidebar {
+      border-right: 1px solid var(--line);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-item {
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      color: var(--muted);
+      transition: background 150ms ease, box-shadow 180ms ease;
+    }
+    .nav-item.active {
+      background: var(--pill-active);
+      color: inherit;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 var(--rim), 0 2px 6px rgba(10, 30, 50, 0.12);
+    }
+
+    .vault-foot {
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ob-editor {
+      padding: 28px clamp(20px, 4vw, 48px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .inline-title {
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: var(--card-bg);
+      box-shadow: inset 0 1px 0 var(--rim), 0 6px 20px rgba(8, 24, 42, 0.08);
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .bases-card {
+      border-radius: 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      box-shadow: inset 0 1px 0 var(--rim), 0 8px 24px rgba(8, 24, 42, 0.09);
+      overflow: hidden;
+    }
+    .bases-head {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+    .bases-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .bases-table th, .bases-table td {
+      padding: 10px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+    }
+    .bases-table th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+    .bases-table a { color: var(--accent); text-decoration: none; font-weight: 500; }
+
+    .cta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .cta-btn {
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: #205b90;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 720px) {
+      .ob-body { grid-template-columns: 1fr; }
+      .ob-sidebar { display: none; }
+    }
+  </style>
+</head>
+<body data-wall="glacier">
+  <div class="page">
+    <header class="control-bar">
+      <div class="bar-title">
+        <strong>Mistbay 雾湾液态玻璃</strong>
+        <span class="badge">v2.0 Live Demo</span>
+      </div>
+
+      <div class="controls">
+        <div class="seg-group" id="modeSwitch">
+          <button class="seg-btn active" data-mode="theme-light" type="button">浅色雾湾</button>
+          <button class="seg-btn" data-mode="theme-dark" type="button">深色雾湾</button>
+        </div>
+
+        <div class="seg-group" id="matSwitch">
+          <button class="seg-btn active" data-mat="acrylic" type="button">Acrylic</button>
+          <button class="seg-btn" data-mat="mica" type="button">Mica</button>
+          <button class="seg-btn" data-mat="tabbed" type="button">Tabbed</button>
+        </div>
+
+        <label class="slider-wrap">
+          <span>透明度 <strong id="alphaVal">100%</strong></span>
+          <input id="alphaSlider" type="range" min="0" max="100" value="100" />
+        </label>
+
+        <div class="wall-dots" title="切换桌面壁纸背景">
+          <button class="wall-dot active" data-wall="glacier" style="background:linear-gradient(135deg,#5d98c8,#eabfd1)" aria-label="冰川樱粉"></button>
+          <button class="wall-dot" data-wall="sakura-night" style="background:linear-gradient(135deg,#162b44,#b5658c)" aria-label="夜幕霓虹"></button>
+          <button class="wall-dot" data-wall="sunset" style="background:linear-gradient(135deg,#2c3663,#f28d52)" aria-label="晚霞余晖"></button>
+          <button class="wall-dot" data-wall="forest" style="background:linear-gradient(135deg,#0d2229,#63b5a4)" aria-label="极光松林"></button>
+        </div>
+      </div>
+    </header>
+
+    <section id="obWin" class="ob-window theme-light motion-on">
+      <div class="ob-titlebar">
+        <div class="ob-tabs">
+          <div class="ob-tab active">今天接着干</div>
+          <div class="ob-tab">清晨的潮汐</div>
+          <div class="ob-tab">观测手记 33</div>
+          <div class="ob-tab">灯塔与航道</div>
+        </div>
+        <div class="win-dots">─ &nbsp; □ &nbsp; ✕</div>
+      </div>
+
+      <div class="ob-body">
+        <aside class="ob-sidebar">
+          <div class="nav-list">
+            <div class="nav-item active">今天接着干</div>
+            <div class="nav-item">北岸步道</div>
+            <div class="nav-item">灯塔与航道</div>
+            <div class="nav-item">观测手记 01</div>
+            <div class="nav-item">观测手记 02</div>
+            <div class="nav-item">观测手记 03</div>
+            <div class="nav-item">观测手记 04</div>
+            <div class="nav-item">Mistbay 2.0 更新日志</div>
+          </div>
+          <div class="vault-foot">
+            <span>Mistbay-Demo</span>
+            <span>Acrylic · 100%</span>
+          </div>
+        </aside>
+
+        <main class="ob-editor">
+          <div class="inline-title">今天接着干 · Mistbay 2.0 液态玻璃工作台</div>
+
+          <div class="bases-card">
+            <div class="bases-head">
+              <span>● 现在能做 · Bases 玻璃视图</span>
+              <span>4 个结果</span>
+            </div>
+            <table class="bases-table">
+              <thead>
+                <tr><th>笔记名称</th><th>状态</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><a href="#">浅色 + 深色双液态玻璃</a></td><td>v2.0 已上线</td><td>仅调节背景透色遮罩，正文文字始终锐利不发灰</td></tr>
+                <tr><td><a href="#">Windows 11 原生材质切换</a></td><td>Acrylic / Mica / Tabbed</td><td>零外部启动器，由 Obsidian 内置 Electron 直接驱动</td></tr>
+                <tr><td><a href="#">macOS Vibrancy 兼容</a></td><td>under-window</td><td>自动尝试启用原生窗口毛玻璃，低版本安全回退</td></tr>
+                <tr><td><a href="#">Mistbay-motion 光学微动效</a></td><td>可选独立片段</td><td>悬停掠光与菜单轻浮，零布局抖动、尊重减少动态</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="cta-row">
+            <span>拖动上方滑块或切换壁纸，即可实时预览 Mistbay 2.0 在不同桌面背景下的透色与文字清晰度。</span>
+            <a class="cta-btn" href="https://github.com/MarkusRushB/obsidian-mistbay" target="_blank" rel="noopener">前往 GitHub 下载安装</a>
+          </div>
+        </main>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const obWin = document.getElementById('obWin');
+    const alphaSlider = document.getElementById('alphaSlider');
+    const alphaVal = document.getElementById('alphaVal');
+    const footStatus = document.querySelector('.vault-foot span:last-child');
+    let curMat = 'Acrylic';
+
+    function syncFoot() {
+      footStatus.textContent = `${curMat} · ${alphaSlider.value}%`;
+    }
+
+    alphaSlider.addEventListener('input', () => {
+      const v = Number(alphaSlider.value);
+      alphaVal.textContent = `${v}%`;
+      document.documentElement.style.setProperty('--cover', String((100 - v) / 100));
+      syncFoot();
+    });
+
+    document.getElementById('modeSwitch').addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      document.querySelectorAll('#modeSwitch .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      obWin.classList.remove('theme-light', 'theme-dark');
+      obWin.classList.add(btn.dataset.mode);
+    });
+
+    document.getElementById('matSwitch').addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      document.querySelectorAll('#matSwitch .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const m = btn.dataset.mat;
+      curMat = m.charAt(0).toUpperCase() + m.slice(1);
+      if (m === 'acrylic') {
+        document.documentElement.style.setProperty('--blur', '28px');
+        document.documentElement.style.setProperty('--sat', '1.3');
+      } else if (m === 'mica') {
+        document.documentElement.style.setProperty('--blur', '46px');
+        document.documentElement.style.setProperty('--sat', '1.12');
+      } else {
+        document.documentElement.style.setProperty('--blur', '60px');
+        document.documentElement.style.setProperty('--sat', '1.05');
+      }
+      syncFoot();
+    });
+
+    document.querySelectorAll('.wall-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.wall-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        document.body.dataset.wall = dot.dataset.wall;
+      });
+    });
+
+    document.querySelectorAll('.ob-tab, .nav-item').forEach(el => {
+      el.addEventListener('click', () => {
+        const cls = el.classList.contains('ob-tab') ? '.ob-tab' : '.nav-item';
+        document.querySelectorAll(cls).forEach(x => x.classList.remove('active'));
+        el.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
