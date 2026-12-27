@@ -24,10 +24,20 @@ module.exports = class Probe extends MistbayUnderTest {
         this.apply();
         if (!this.active || !document.body.classList.contains("mistbay-glass") ||
             calls.at(-1) !== "under-window") throw Error("Vibrancy did not activate");
+        const capture = async stage => {
+          await this.app.vault.adapter.write(stage + ".json", JSON.stringify(win.getBounds()));
+          for (let i = 0; i < 100; i++) {
+            if (await this.app.vault.adapter.exists(stage + ".done")) return;
+            await new Promise(resolve => setTimeout(resolve, 150));
+          }
+          throw Error("Timed out waiting for " + stage);
+        };
+        await capture("active");
         this.onunload();
         if (calls.at(-1) !== null || document.body.classList.contains("mistbay-glass")) {
           throw Error("Vibrancy did not reset");
         }
+        await capture("reset");
         await write("PASS Electron " + process.versions.electron + " " + JSON.stringify(calls));
       } catch (error) {
         await write("FAIL " + error.message + " " + JSON.stringify(calls));

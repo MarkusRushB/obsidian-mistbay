@@ -12,6 +12,7 @@ on:
       - '.github/workflows/vibrancy.yml'
       - 'scripts/probe-mac.js'
       - 'scripts/ci-vault.cjs'
+      - 'scripts/backdrop.swift'
 
 permissions:
   contents: read
@@ -42,11 +43,14 @@ jobs:
       - name: Check native calls and CSS in the Obsidian window
         run: |
           cd "$RUNNER_TEMP"
-          npm install --no-fund --ignore-scripts --no-audit playwright-core@1.66.1
+          npm install --no-fund --ignore-scripts --no-audit playwright-core@1.66.1 pngjs@7.0.0
+          swiftc "$GITHUB_WORKSPACE/scripts/backdrop.swift" -o backdrop
+          ./backdrop &
+          backdrop_pid=$!
           cp "$GITHUB_WORKSPACE/scripts/ci-vault.cjs" .
           ./Obsidian.app/Contents/MacOS/Obsidian --remote-debugging-port=9222 --user-data-dir="$RUNNER_TEMP/profile" > host.log 2>&1 &
           pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          trap 'kill "$pid" "$backdrop_pid" 2>/dev/null || true' EXIT
           node ci-vault.cjs
           if ! test -f vault/result.txt; then
             tail -15 host.log
