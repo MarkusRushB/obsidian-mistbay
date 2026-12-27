@@ -1,0 +1,50 @@
+name: Obsidian macOS Vibrancy
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/vibrancy.yml'
+      - 'scripts/probe-mac.js'
+
+permissions:
+  contents: read
+
+jobs:
+  obsidian:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Obsidian and prepare an isolated vault
+        run: |
+          sw_vers
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 2 -o obsidian.dmg https://github.com/obsidianmd/obsidian-releases/releases/download/v1.16.2/Obsidian-1.16.2.dmg
+          echo "fbe15c03e21526a54c8a770de4abbb3fa8b9771bdb8db5a6084c6b0ec50ec81c  obsidian.dmg" | shasum -a 256 -c -
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/disk" obsidian.dmg
+          ditto disk/Obsidian.app Obsidian.app
+          hdiutil detach "$RUNNER_TEMP/disk"
+          mkdir profile
+          bash "$GITHUB_WORKSPACE/scripts/install.sh" "$RUNNER_TEMP/vault"
+          echo '{"cssTheme":"Mistbay","theme":"moonstone"}' > vault/.obsidian/appearance.json
+          echo '["mistbay-glass"]' > vault/.obsidian/community-plugins.json
+          printf '{"vaults":{"1234567890abcdef":{"path":"%s/vault","ts":1700000000000,"open":true}}}' "$RUNNER_TEMP" > profile/obsidian.json
+          cat "$GITHUB_WORKSPACE/scripts/probe-mac.js" >> vault/.obsidian/plugins/mistbay-glass/main.js
+      - name: Check native calls and CSS in the Obsidian window
+        run: |
+          cd "$RUNNER_TEMP"
+          ./Obsidian.app/Contents/MacOS/Obsidian --user-data-dir="$RUNNER_TEMP/profile" > host.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..90}; do
+            if test -f vault/result.txt; then
+              cat vault/result.txt
+              grep -q '^PASS' vault/result.txt
+              exit $?
+            fi
+            sleep 1
+          done
+          tail -30 host.log
+          exit 1
