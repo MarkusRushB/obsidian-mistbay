@@ -11,6 +11,7 @@ on:
     paths:
       - '.github/workflows/vibrancy.yml'
       - 'scripts/probe-mac.js'
+      - 'scripts/ci-vault.cjs'
 
 permissions:
   contents: read
@@ -20,7 +21,7 @@ jobs:
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Verify Obsidian and prepare an isolated vault
@@ -41,16 +42,15 @@ jobs:
       - name: Check native calls and CSS in the Obsidian window
         run: |
           cd "$RUNNER_TEMP"
-          ./Obsidian.app/Contents/MacOS/Obsidian --user-data-dir="$RUNNER_TEMP/profile" > host.log 2>&1 &
+          npm install --no-fund --ignore-scripts --no-audit playwright-core@1.66.1
+          cp "$GITHUB_WORKSPACE/scripts/ci-vault.cjs" .
+          ./Obsidian.app/Contents/MacOS/Obsidian --remote-debugging-port=9222 --user-data-dir="$RUNNER_TEMP/profile" > host.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
-          for i in {1..90}; do
-            if test -f vault/result.txt; then
-              cat vault/result.txt
-              grep -q '^PASS' vault/result.txt
-              exit $?
-            fi
-            sleep 1
-          done
-          tail -30 host.log
-          exit 1
+          node ci-vault.cjs
+          if ! test -f vault/result.txt; then
+            tail -15 host.log
+            exit 1
+          fi
+          cat vault/result.txt
+          grep -q '^PASS' vault/result.txt
