@@ -4,7 +4,7 @@
 
 **Mistbay（雾湾）** 是一套专为 Obsidian 桌面端打造的 **雾蓝液态玻璃（Liquid Glass）外观套件**，现已将 **主题本体（浅色 + 深色双模式）**、**原生整窗液态玻璃插件（`mistbay-glass`）** 与 **可选微动效片段（`Mistbay-motion`）** 完整整合至同一开源仓库。
 
-> ✨ 无需第三方外部启动器、无需 Python 或常驻后台程序；仅由 Obsidian 内置 Electron 原生驱动 Windows 11 Acrylic / Mica / Tabbed 磨砂与 macOS Vibrancy 透色，同时保持正文文字始终锐利不发灰。
+> 只安装主题就能使用 CSS 磨砂效果。原生整窗透色另需 Mistbay Glass 插件，依赖 Obsidian 内置的 Electron 窗口接口。
 
 ![Mistbay 浅色液态玻璃实机效果](./docs/assets/mistbay-light-glass.png)
 
@@ -18,7 +18,7 @@
 - **原生整窗液态玻璃插件（`mistbay-glass`）**
   - **0%～100% 实时透明度滑块**：100% 为纯原生透色磨砂，0% 为不透明雾蓝底色；只调节背景遮罩层，**绝不淡化正文文字**。
   - **Windows 11 多材质切换**：支持 `Acrylic`（经典亚克力高透磨砂，推荐）、`Mica`（云母柔光）、`Tabbed`（深层云母）。
-  - **macOS 兼容**：在 macOS 上自动尝试启用原生 `under-window` Vibrancy。
+  - **macOS Vibrancy**：[原生调用通过，实测未观察到桌面透色](#macos-vibrancy-实测)。
   - **安全回退**：切换其他主题、关闭插件或卸载时自动恢复原生窗口材质与底色。
 - **可选光学微动效（`Mistbay-motion.css`）**
   - 鼠标悬停标签页、侧栏条目与菜单项时触发柔和玻璃掠光（`mb-glint`）与微距浮起（`mb-rise`），**零布局抖动**，不挤动周边控件。
@@ -87,6 +87,17 @@ chmod +x ./scripts/install.sh
 
 ---
 
+## macOS Vibrancy 实测
+
+**结论：在本次测试环境中，插件能调用原生接口，但窗口中央没有随桌面背景换色。** 如果你需要稳定的磨砂外观，可单独使用 Mistbay 主题。暂不把 macOS 整窗透色列为已验证功能。
+
+2026-12-27，在 GitHub 托管的 Intel Mac（macOS 15.8.3）中打开 Obsidian 1.16.2、Electron 45.3.4，使用独立空库、Mistbay 2.0.0 浅色主题和默认 100% 透光设置。
+
+- [原生调用记录](https://github.com/MarkusRushB/obsidian-mistbay/actions/runs/52063057020/job/160980337484)显示，启用时调用了 `setVibrancy("under-window")` 并挂载 `mistbay-glass`，卸载时调用了 `setVibrancy(null)` 并移除样式类。
+- [画面对照记录](https://github.com/MarkusRushB/obsidian-mistbay/actions/runs/52063413908/job/160981441447)中，窗口后的纯色从红变蓝，窗外对照像素从 RGB(254, 2, 0) 变为 RGB(6, 0, 255)。窗口居中区域（宽、高各取一半）的平均红蓝通道差变化，在开启和卸载后均为 **0.00**。因此画面测试未通过。
+
+这项检查只测背景透色，无法据此判断所有 Mac 的模糊效果。Apple 芯片、深色模式和其他系统版本尚未完成画面验证。可在 [Actions](https://github.com/MarkusRushB/obsidian-mistbay/actions/workflows/vibrancy.yml) 手动选择运行器复测。测试只使用临时库，不上传屏幕截图。
+
 ## 卸载与一键回退
 
 - **只关动效**：在 Obsidian `设置 → 外观 → CSS 代码片段` 关闭 `Mistbay-motion`。
@@ -101,4 +112,10 @@ chmod +x ./scripts/install.sh
 ## 致谢与开源协议
 
 - 本项目基于 **MIT License** 开源，详见根目录 [LICENSE](./LICENSE)。
-- 雾湾的阅读层次与磨砂结构适配自 [Glassive](https://github.com/Flyingfolder/obsidian-glassive)（Rowan），局部悬停交互灵感参考 [Glass Scholar](https://github.com/sidny1988/Glass-Scholar)。两份上游 MIT 许可均完整保留于 `theme/` 目录中。
+
+| 上游项目 | 雾湾使用的设计 | 版权与许可 |
+| --- | --- | --- |
+| [Glassive](https://github.com/Flyingfolder/obsidian-glassive) | 工作区的阅读层次和磨砂结构，适配至 [theme.css](theme/theme.css) | © 2026 Rowan · [MIT 原文](theme/LICENSE-Glassive.txt) |
+| [Glass Scholar](https://github.com/sidny1988/Glass-Scholar) | 局部悬停反馈与交互表现的参考 | © 2026 Glass Scholar · [MIT 原文](theme/LICENSE-Glass-Scholar.txt) |
+
+分发含上游代码的主题时，请一并保留对应的版权声明和许可全文。感谢两位上游作者。

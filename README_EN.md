@@ -18,7 +18,7 @@
 - **Native Translucency Plugin (`mistbay-glass`)**
   - **0%–100% Live Translucency Slider**: `100%` reveals full native Acrylic blur; `0%` fades to an opaque misty-blue backdrop without ever dimming text.
   - **Windows 11 Material Picker**: Switch smoothly between `Acrylic` (recommended), `Mica`, and `Tabbed`.
-  - **macOS Vibrancy Support**: Automatically attempts native `under-window` vibrancy on macOS.
+  - **macOS Vibrancy** — [Native calls passed, but no desktop color came through in the tested window](#macos-vibrancy-test).
   - **Clean Teardown**: Switching themes or disabling the plugin restores your original window material and background color automatically.
 - **Optional Motion Snippet (`Mistbay-motion.css`)**
   - Subtle specular glint (`mb-glint`) and gentle popup rise (`mb-rise`) on both Light and Dark modes without causing layout shift.
@@ -48,7 +48,16 @@ chmod +x ./scripts/install.sh
 
 ---
 
+## macOS Vibrancy test
+
+On 2026-12-27 we tested Mistbay 2.0.0 in light mode at 100% transmission in an empty vault on an Intel GitHub runner with macOS 15.8.3, Obsidian 1.16.2 and Electron 45.3.4. The [native check](https://github.com/MarkusRushB/obsidian-mistbay/actions/runs/52063057020/job/160980337484) confirmed that the plugin called `setVibrancy("under-window")` and reset it to `null` on unload.
+
+The [visual check](https://github.com/MarkusRushB/obsidian-mistbay/actions/runs/52063413908/job/160981441447) failed. A control pixel outside the window switched from RGB(254, 2, 0) to RGB(6, 0, 255). The change in mean red minus blue in the central half of the window along both axes was 0.00 with the plugin active and 0.00 after unloading it. Use the CSS theme alone for a predictable appearance. This test does not establish the behavior on Apple silicon, in dark mode or on other macOS releases.
+
 ## Credits & License
 
 - Released under the [MIT License](./LICENSE).
-- Workspace frost and interaction adaptations inspired by [Glassive](https://github.com/Flyingfolder/obsidian-glassive) and [Glass Scholar](https://github.com/sidny1988/Glass-Scholar); both upstream MIT notices are preserved in `theme/`.
+- [Glassive](https://github.com/Flyingfolder/obsidian-glassive) by Rowan informed the workspace hierarchy and frost layers adapted in [theme.css](theme/theme.css). © 2026 Rowan · [MIT notice](theme/LICENSE-Glassive.txt).
+- [Glass Scholar](https://github.com/sidny1988/Glass-Scholar) inspired hover feedback and local interactions. © 2026 Glass Scholar · [MIT notice](theme/LICENSE-Glass-Scholar.txt).
+
+Keep the relevant copyright and permission notices when redistributing adapted code.
