@@ -10,18 +10,27 @@ const { PNG } = require('pngjs');
 async function measure(stage) {
   const { x, y, width, height } = JSON.parse(fs.readFileSync(`vault/${stage}.json`));
   const region = [x + width / 4, y + height / 4, width / 2, height / 2].map(Math.round);
+  console.log('Window bounds', x, y, width, height);
   const values = [];
+  const controls = [];
   for (const blue of [false, true]) {
     if (blue) fs.writeFileSync('blue', '');
     else if (fs.existsSync('blue')) fs.unlinkSync('blue');
     await pause(1500);
+    const control = stage + '-control.png';
+    execFileSync('screencapture', ['-x', '-R30,250,40,40', control]);
+    const sample = PNG.sync.read(fs.readFileSync(control)).data;
+    console.log('Control RGB', ...sample.slice(0, 3));
+    controls.push(sample[0] - sample[2]);
     const file = stage + (blue ? '-blue.png' : '-red.png');
     execFileSync('screencapture', ['-x', '-R' + region.join(','), file]);
     const { data } = PNG.sync.read(fs.readFileSync(file));
+    console.log('Window RGB', ...data.slice(0, 3), 'unique channel levels', new Set(data).size);
     let total = 0;
     for (let i = 0; i < data.length; i += 4) total += data[i] - data[i + 2];
     values.push(total * 4 / data.length);
   }
+  if (controls[0] - controls[1] < 200) throw Error('Backdrop control invisible');
   const delta = values[0] - values[1];
   console.log('Backdrop', stage, 'red-minus-blue change:', delta.toFixed(2));
   fs.writeFileSync(`vault/${stage}.done`, '');

@@ -32,6 +32,9 @@ module.exports = class Probe extends MistbayUnderTest {
           }
           throw Error("Timed out waiting for " + stage);
         };
+        // Leave room for a control sample immediately to the left of the window.
+        win.setBounds({x: 150, y: 80, width: 850, height: 580});
+        await new Promise(resolve => setTimeout(resolve, 1000));
         await capture("active");
         this.onunload();
         if (calls.at(-1) !== null || document.body.classList.contains("mistbay-glass")) {

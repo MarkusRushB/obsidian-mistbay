@@ -45,6 +45,7 @@ jobs:
           cd "$RUNNER_TEMP"
           npm install --no-fund --ignore-scripts --no-audit playwright-core@1.66.1 pngjs@7.0.0
           swiftc "$GITHUB_WORKSPACE/scripts/backdrop.swift" -o backdrop
+          defaults read com.apple.universalaccess reduceTransparency || true
           ./backdrop &
           backdrop_pid=$!
           cp "$GITHUB_WORKSPACE/scripts/ci-vault.cjs" .
