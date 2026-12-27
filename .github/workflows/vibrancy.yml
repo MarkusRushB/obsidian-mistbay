@@ -1,6 +1,12 @@
 name: Obsidian macOS Vibrancy
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner
+        type: choice
+        options: [macos-15-intel, macos-15, macos-26]
+        default: macos-15-intel
   push:
     paths:
       - '.github/workflows/vibrancy.yml'
@@ -11,7 +17,7 @@ permissions:
 
 jobs:
   obsidian:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
